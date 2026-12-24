@@ -272,6 +272,16 @@ describe('Eddsa2022Cryptosuite', () => {
       });
     });
 
+    it('should verify an inline context after a JSON round trip', async () => {
+      const copy = JSON.parse(JSON.stringify(signedCredential));
+      const result = await jsigs.verify(copy, {
+        suite: new DataIntegrityProof({cryptosuite: createVerifyCryptosuite()}),
+        purpose: new AssertionProofPurpose(),
+        documentLoader
+      });
+      expect(result.verified, result.error?.message).to.be.true;
+    });
+
     it('should verify a document', async () => {
       const eddsa2022CryptoSuite = createVerifyCryptosuite();
       const suite = new DataIntegrityProof({cryptosuite: eddsa2022CryptoSuite});
@@ -302,7 +312,8 @@ describe('Eddsa2022Cryptosuite', () => {
 
         const {error} = result.results[0];
         expect(result.verified).to.be.false;
-        expect(error.name).to.equal('Error');
+        expect(error.name).to.equal('TypeError');
+        expect(error.message).to.include('proofValue');
       });
 
     it('should fail verification if "proofValue" is not given',
@@ -325,7 +336,8 @@ describe('Eddsa2022Cryptosuite', () => {
         const {error} = result.results[0];
 
         expect(result.verified).to.be.false;
-        expect(error.name).to.equal('Error');
+        expect(error.name).to.equal('TypeError');
+        expect(error.message).to.include('proofValue');
       });
 
     it('should fail verification if proofValue string does not start with "z"',
