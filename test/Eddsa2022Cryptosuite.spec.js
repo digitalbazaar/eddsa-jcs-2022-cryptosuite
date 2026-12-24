@@ -282,6 +282,32 @@ describe('Eddsa2022Cryptosuite', () => {
       expect(result.verified, result.error?.message).to.be.true;
     });
 
+    it('should fail verification if an inline context is changed', async () => {
+      const copy = JSON.parse(JSON.stringify(signedCredential));
+      copy['@context'][1].alumniOf = 'https://example.com/changed';
+      const result = await jsigs.verify(copy, {
+        suite: new DataIntegrityProof({cryptosuite: createVerifyCryptosuite()}),
+        purpose: new AssertionProofPurpose(),
+        documentLoader
+      });
+      expect(result.verified).to.be.false;
+      expect(result.results[0].error.message).to.equal(
+        'document.@context does not start with proof.@context');
+    });
+
+    it('should fail verification if an inline context is missing', async () => {
+      const copy = JSON.parse(JSON.stringify(signedCredential));
+      copy['@context'].splice(1, 1);
+      const result = await jsigs.verify(copy, {
+        suite: new DataIntegrityProof({cryptosuite: createVerifyCryptosuite()}),
+        purpose: new AssertionProofPurpose(),
+        documentLoader
+      });
+      expect(result.verified).to.be.false;
+      expect(result.results[0].error.message).to.equal(
+        'document.@context does not start with proof.@context');
+    });
+
     it('should verify a document', async () => {
       const eddsa2022CryptoSuite = createVerifyCryptosuite();
       const suite = new DataIntegrityProof({cryptosuite: eddsa2022CryptoSuite});
